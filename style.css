@@ -1,0 +1,227 @@
+/* ---------------------------------------------------------------
+   配色说明（AI 协助调整）
+   六个面的颜色由 AI 改成了标准的魔方配色，规则是"对面两色相邻区分明显"：
+       前 红  ←→  后 橙
+       左 绿  ←→  右 蓝
+       上 白  ←→  下 黄
+       原本是单个角块配色
+   下面每个 background 后面都标了 "AI 调整" 的注释。
+   --------------------------------------------------------------- */
+
+.scene {
+    perspective: 800px;
+    display: flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    user-select: none;   /* 拖动时不要选中文字 */
+    touch-action: none;  /* 触屏上不要触发页面滚动 */
+}
+
+.block {
+    position: absolute;
+    top: -45px;
+    left: -45px;
+    width: 90px;
+    height: 90px;
+    transform-style: preserve-3d;
+}
+
+.cover_front {
+    position: absolute;
+    top: 0;  /* 规定我与参照物的距离 */
+    left: 0;  /* 规定我与参照物的距离 */
+    width: 90px;
+    height: 90px;
+    background: #C41E3A;  /* AI 调整：标准魔方红 */
+    border-radius: 10%;
+    transform: translateZ(45px);
+}
+
+.cover_back {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 90px;
+    height: 90px;
+    background: #FF5800;  /* AI 调整：标准魔方橙（红的对面） */
+    border-radius: 10%;
+    transform: translateZ(-45px);
+}
+
+.cover_left {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 90px;
+    height: 90px;
+    background: #009E60;  /* AI 调整：标准魔方绿 */
+    border-radius: 10%;
+    transform: rotateY(-90deg) translateZ(45px);
+}
+
+.cover_right {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 90px;
+    height: 90px;
+    background: #0051BA;  /* AI 调整：标准魔方蓝（绿的对面） */
+    border-radius: 10%;
+    transform: rotateY(90deg) translateZ(45px);
+}
+
+.cover_top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 90px;
+    height: 90px;
+    background: #FFFFFF;  /* AI 调整：标准魔方白（黄的对面） */
+    border-radius: 10%;
+    transform: rotateX(90deg) translateZ(45px);
+}
+
+.cover_bottom {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 90px;
+    height: 90px;
+    background: #FFD500;  /* AI 调整：标准魔方黄 */
+    border-radius: 10%; 
+    transform: rotateX(-90deg) translateZ(45px);
+}
+
+.cube {
+    position: relative;  /* 保险，防止后续删掉transform后面的block失去参考 */
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+}
+
+body {
+    margin: 0; /* 去掉默认的白边 */
+    background: #2c2c2c;
+}
+
+.intro {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 16px 0 8px;
+    text-align: center;
+    pointer-events: none;     /* 不挡住下面的魔方和拖拽 */
+}
+
+.intro h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    color: #f0f0f0;
+    letter-spacing: 2px;
+}
+
+.intro p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #999;
+}
+
+.controls {
+    position: fixed;
+    left: 70%;
+    bottom: 50%;
+    display: flex;
+    flex-direction: column;   /* 沿列方向排列 */
+    align-items: center;     /* 子元素关于选的列对齐 */
+    gap: 10px;     /* 按钮间距 */
+    transform: translateY(50%);  /* 使按钮居中 */
+}
+
+.ctrl_button {
+    width: 80px;
+    height: 40px;
+    font-size: 20px;  /* 字号大小 */
+    background: #0460eb;
+    border-radius: 8px;  /* 这里用%不好，很奇怪 */
+    cursor: pointer;      /* 悬停时变成手型，提示能点 */
+}
+
+.ctrl_row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ctrl_row tip {
+    position: absolute;
+    left: 100%;   /* 从按钮的右侧开始排列 */
+    margin-left: 10px;
+    color: #999;
+    width: 180px;          /* 限制宽度，文字会自动换行 */
+    white-space: normal;   /* 允许换行（原来是 nowrap） */
+}
+
+.coordinate_axis {
+    position: fixed;
+    left: 400px;
+    bottom: 200px;
+    pointer-events: none;     /* 防止与鼠标产生交互 */
+}
+
+.axis_legend {
+    position: fixed;
+    left: 400px;
+    bottom: 130px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #999;
+    pointer-events: none;
+}
+
+.acknowledgement {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    padding: 0 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+    pointer-events: none;     /* 不遮挡交互 */
+}
+
+.axis_label_x,
+.axis_label_y,
+.axis_label_z {
+    font-weight: bold;
+}
+
+.axis_label_x { color: #ff4d4f; }   /* 和左下角坐标轴同色 */
+.axis_label_y { color: #52c41a; }
+.axis_label_z { color: #4096ff; }
+
+.layer_choose {
+    width: 44px;
+    height: 34px;
+    font-size: 16px;
+    background: #2c2c2c;   /* 深色底 */
+    color: #ddd;
+    border: 1px solid #666;
+    border-radius: 6px;
+    cursor: pointer;  /* 手型 */
+}
+
+.layer_choose.selected {
+    background: #0460eb;   /* 选中时和按钮同一种蓝 */
+    border-color: #fff;
+}
+
+.block.highlight > div {
+    opacity: 0.4;
+}

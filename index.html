@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <!-- 创造性说明：
+        1. 这是一个魔方的可视化展示，使用了 HTML、CSS 和 JavaScript 技术实现。
+        2. 通过纯CSS实现了魔方的3D结构，并使用JavaScript实现了拖拽旋转的交互功能。
+        3. 用三层循环实现了魔方的每个小方块的生成和排列，并记录了xyz坐标，方便后续的旋转计算。
+        4. 将朝内的面统一涂黑，使魔方呈现实心质感；六个面采用标准配色且对面的颜色区分明显。
+        5. 拖拽转视角时把每次新旋转叠加到 transform 的最左边，使旋转始终以屏幕为参照，且更新viewtransform的值为最新的旋转矩阵，防止数据累积导致的旋转卡顿。
+        6. 左下角用 canvas 绘制随视角同步转动的三维坐标轴（红x/绿y/蓝z），用来直观显示魔方的朝向。
+        7. 支持键盘操作：数字 7 8 9 / 4 5 6 / 1 2 3 分别对应 x / y / z 轴的 -1 0 1 层，Q / E 对应 -90° / +90° 旋转。
+        8. 体现算法思维中的枚举法：用三层循环枚举 (x,y,z)∈{-1,0,1}³ 的 27 种位置，跳过原点得到 26 个块。
+        9. 体现了抽象化，位置用 -1/0/1 的整数坐标存，转动时先改坐标再改画面，将魔方的转动抽象为三维坐标的转化 
+        10. 转动时角度任意，最后Math.round把坐标收回-1/0/1的整数，误差不会积累（宽进严出原理（鲁棒性）），turn（）循环使用实现魔方转动（杨雄周期性原理）
+        AI 参与：配色/3D 结构讲解、拖拽视角的旋转解法、bug 排查由 DeepSeek 协助；
+        canvas 坐标轴的绘制代码(drawAxes 函数)由DeepSeek生成,；主体代码由本人编写 -->
+        <meta charset="UTF-8">
+        <link rel="stylesheet" href="style.css">  <!-- 样式表引用相对路径中的css文件 -->
+        <title>这是一个魔方</title>
+    </head>
+    <body>
+        <header class="intro">
+            <h1>3D 魔方</h1>
+            <p>拖拽旋转视角 · 选中一层后点 ±90° 旋转 · 可打乱与回溯</p>
+            <p>tips</p>
+            <p>注意根据左下坐标轴选择面，连按两次选中面会取消选中</p>
+        </header>
+        <div class="scene">
+            <div class="cube">
+                <div class="block">
+                    <div class="cover_front"></div>
+                    <div class="cover_back"></div>
+                    <div class="cover_left"></div>
+                    <div class="cover_right"></div>
+                    <div class="cover_top"></div>
+                    <div class="cover_bottom"></div>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="ctrl_button" id="scramble">打乱</button>
+            <div class="ctrl_row">
+                <button class="ctrl_button" id="backtracking">回溯</button>
+                <tip>使魔方回到还原状态</tip>
+            </div>
+            <div>
+                <div class="ctrl_row">
+                    <span class="axis_label_x">x</span>
+                    <button class="layer_choose" data-axis="x" data-layer="-1">-1</button>
+                    <button class="layer_choose" data-axis="x" data-layer="0">0</button>
+                    <button class="layer_choose" data-axis="x" data-layer="1">1</button>
+                </div>
+                <div class="ctrl_row">
+                    <span class="axis_label_y">y</span>
+                    <button class="layer_choose" data-axis="y" data-layer="-1">-1</button>
+                    <button class="layer_choose" data-axis="y" data-layer="0">0</button>
+                    <button class="layer_choose" data-axis="y" data-layer="1">1</button>
+                </div>
+                <div class="ctrl_row">
+                    <span class="axis_label_z">z</span>
+                    <button class="layer_choose" data-axis="z" data-layer="-1">-1</button>
+                    <button class="layer_choose" data-axis="z" data-layer="0">0</button>
+                    <button class="layer_choose" data-axis="z" data-layer="1">1</button>
+                </div>
+            </div>
+            <div class="ctrl_row">
+                <button class="ctrl_button rotate_btn" data-angle="-90">-90°</button>
+                <button class="ctrl_button rotate_btn" data-angle="90">+90°</button>
+            </div>
+            <div style="color: #999;">
+                键盘快捷键：<br>
+                数字键盘九宫格和层旋转的九宫格一一对应，Q 转 -90°，E 转 +90°
+            </div>
+            <div style="color: #999;">
+                先点击-1，0，1选中对应坐标轴的层，对应层显示高亮，即为选中
+            </div>
+            <div style="color: #999;">
+                选中层后按+-90旋转，正为从轴正方向看的顺时针
+            </div>
+        </div>
+        <canvas class="coordinate_axis" width="150" height="150"></canvas>
+        <div class="axis_legend">
+            实线 / 小实心圆：轴的正方向朝向屏幕外（朝你）<br>
+            虚线 / 小空心圆：轴的正方向朝向屏幕里（远离你）<br>
+            x 红 · y 绿 · z 蓝<br>
+            坐标原点是魔方最中心，-1,0,1分别代表相应坐标轴上的三层
+        </div>
+        <footer class="acknowledgement">
+            致谢：配色方案、3D 透视讲解、拖拽旋转思路、bug排查与canvas坐标轴代码由DeepSeekV4.1flash(1017,1214)协助，主体代码由本人编写；本作品未使用外部图片、字体或第三方库。
+        </footer>
+        <script src="script.js"></script>
+    </body>
+</html>
